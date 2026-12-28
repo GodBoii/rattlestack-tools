@@ -323,6 +323,60 @@ class DiffTests(unittest.TestCase):
             compare(functions + functions, functions)
 
 
+class MarkdownCommandTests(unittest.TestCase):
+    def test_public_reference_uses_header_spans_and_source_order(self):
+        example = (HERE / BEFORE).read_bytes()
+        result = run("markdown", BEFORE)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, run("markdown", str(HERE / BEFORE)).stdout)
+        self.assertEqual(result.stdout, run("markdown", "-", data=example).stdout)
+        reference = result.stdout.decode("utf-8")
+        self.assertLess(reference.index("## `reserve`"), reference.index("## `capacity`"))
+        self.assertIn("Source lines 2–5", reference)
+        self.assertIn("Source lines 10–12", reference)
+        self.assertIn("pub fn reserve(used: u8, extra: u8) -> u8", reference)
+        self.assertIn("requires room { used + extra ≤ 16 }", reference)
+        self.assertIn("ensures exact { result ≡ used + extra }", reference)
+        self.assertNotIn("    16\n", reference)
+
+    def test_private_helpers_and_bodies_are_not_exported(self):
+        source = """fn helper() { 17 }
+pub fn visible(x: u8) -> u8
+    requires {
+        // ``` [not a link](#header) | **not emphasis**
+        x ≤ 16
+    }
+    ensures { result ≡ x }
+    ensures { result ≡ x }
+{ helper() + 4321 }
+"""
+        result = run("markdown", "-", data=source.encode())
+        self.assertEqual(result.returncode, 0, result.stderr)
+        reference = result.stdout.decode("utf-8")
+        self.assertNotIn("helper", reference)
+        self.assertNotIn("4321", reference)
+        self.assertEqual(reference.count("ensures { result ≡ x }"), 2)
+        self.assertIn("            // ``` [not a link](#header) | **not emphasis**", reference)
+
+    def test_whole_file_reference_marks_methods_and_skips_other_items(self):
+        source = b"pub struct Counter {}\nimpl Counter { pub fn value(&self) -> u8 { 42 } }"
+        result = run("markdown", "--whole-file", "-", data=source)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(b"Counter::value", result.stdout)
+        self.assertIn(b"Source line 2.", result.stdout)
+        self.assertNotIn(b"struct Counter", result.stdout)
+        self.assertNotIn(b"42", result.stdout)
+
+    def test_empty_exports_and_malformed_file(self):
+        private = run("markdown", "-", data=b"fn helper() {}")
+        self.assertEqual(private.returncode, 0, private.stderr)
+        self.assertIn(b"No public functions.", private.stdout)
+        invalid = run("markdown", "-", data=b"pub fn ok() {}\npub fn bad(")
+        self.assertEqual(invalid.returncode, 2)
+        self.assertEqual(invalid.stdout, b"")
+        self.assertIn(b"-:2:", invalid.stderr)
+
+
 class CommandTests(unittest.TestCase):
     def test_public_list_and_show_retain_file_context(self):
         result = run("list", "-", "--public", "--json", data=MATH.encode())

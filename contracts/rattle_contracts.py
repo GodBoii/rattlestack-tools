@@ -883,6 +883,28 @@ def _summary(path: str, function: Function) -> str:
     )
 
 
+def _render_markdown(functions: Sequence[Function]) -> Iterator[str]:
+    """Render the parsed header spans; never reopen the source or include a body."""
+    yield "# Public function contracts"
+    if not functions:
+        yield ""
+        yield "No public functions."
+    for function in functions:
+        # Whole-file mode can qualify a method with its enclosing type's source.
+        name = " ".join(function.name.splitlines())
+        fence = "`" * (1 + max(map(len, re.findall(r"`+", name)), default=0))
+        padding = " " if "`" in name else ""
+        yield ""
+        yield f"## {fence}{padding}{name}{padding}{fence}"
+        yield ""
+        first, last = function.span.start.line, function.span.end.line
+        yield f"Source line {first}." if first == last else f"Source lines {first}–{last}."
+        yield ""
+        # Indented code also handles comments containing Markdown fences.
+        for line in function.text.splitlines():
+            yield "    " + line if line else ""
+
+
 def _marked(
     sign: str, fragment: CrateAttribute | GhostImport | Signature | Clause
 ) -> Iterator[str]:
@@ -950,6 +972,12 @@ def _record(item: Function | Change | Declaration) -> dict:
 
 
 def _run(args: argparse.Namespace) -> int:
+    if args.command == "markdown":
+        if args.json:
+            raise ContractError("markdown produces Markdown; use list --public --json for JSON")
+        functions, _ = _read(args.file, True, args.whole_file)
+        print("\n".join(_render_markdown(functions)))
+        return 0
     report = {"schema": "rattle-contracts/1", "command": args.command, "public": args.public}
     if args.command == "diff":
         if args.old == args.new == "-":
@@ -1020,6 +1048,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     listing = commands.add_parser("list", help="list functions with clause counts")
     show = commands.add_parser("show", help="print one function as a provider stub")
+    markdown = commands.add_parser("markdown", help="write a Markdown reference of public functions")
     diff = commands.add_parser(
         "diff", help="compare headers by name, ignoring bodies", epilog=_IMPORT_SCOPE
     )
@@ -1036,13 +1065,14 @@ def main(argv: Sequence[str] | None = None) -> int:
             default=argparse.SUPPRESS,
             help="include only pub fn declarations",
         )
+    for command in (parser, listing, show, diff, markdown):
         command.add_argument(
             "--whole-file",
             action="store_true",
             default=argparse.SUPPRESS,
             help="read complete source files, including methods, generics and modules",
         )
-    for command in (listing, show):
+    for command in (listing, show, markdown):
         command.add_argument("file", metavar="FILE", help="Rattle source, provider stubs or -")
     show.add_argument("name", metavar="NAME", help="exact function name")
     diff.add_argument("old", metavar="OLD", help="original file or -")
