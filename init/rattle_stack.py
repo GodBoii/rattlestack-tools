@@ -21,6 +21,7 @@ import rattle_inspect
 import rattle_init
 import rattle_lock
 import rattle_machine
+import rattle_manifest
 import rattle_stack_mcp
 import rattle_pack
 import rattle_preview
@@ -36,6 +37,7 @@ BASE = "https://rattle-stack.github.io/registry/"
 LOCAL_COMMANDS = {
     "check": (rattle_check, "verify the project, or preview the build with --dry-run"),
     "lock": (rattle_lock, "inspect the dependency tree or check the local lock"),
+    "manifest": (rattle_manifest, "draft a package manifest from your source tree"),
     "pack": (rattle_pack, "pack a source library and its release catalog"),
 }
 LIMIT = 1024 * 1024

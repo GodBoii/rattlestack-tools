@@ -50,7 +50,8 @@ release and registry entry unchanged.
 
 ## Prepare your own library
 
-1. Start with a [rattle-package/1 manifest](PACKAGES.md#write-your-own-manifest).
+1. Run `rattle-stack manifest --write` in your module's folder to draft a
+   [rattle-package/1 manifest](PACKAGES.md#draft-a-manifest-from-your-source-tree).
    Include your `LICENSE`, applicable `NOTICE`, library sources, proofs,
    specifications and Bazel files. Only listed files enter the ZIP.
    Review the inventory for omissions and secrets.

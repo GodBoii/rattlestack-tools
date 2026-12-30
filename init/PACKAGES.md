@@ -41,6 +41,26 @@ lists suggested imports in its README. It cannot infer function arguments or
 contracts from a name. Use the [tested client](README.md#try-an-external-package)
 to try the actual packet API.
 
+## Draft a manifest from your source tree
+
+In the folder that holds your `MODULE.bazel`, run this first.
+
+```sh
+rattle-stack manifest            # print a draft
+rattle-stack manifest --write    # save it as rattle-package.json
+```
+
+It lists every `rattle_library` in the module, which of them use each other,
+and the source, specification, lemma and proof files that belong to them.
+Tests, examples, benchmarks, docs, hidden files and links are left out. It
+reads build files as data and runs nothing. If the module cannot be listed
+as it stands (a dependency beyond Rattle, an override in `MODULE.bazel`, a
+missing license), it says which line to change. An existing
+`rattle-package.json` is never overwritten.
+
+Read the file list before you publish. It decides which files leave your
+machine.
+
 ## Write your own manifest
 
 Save a UTF-8 `rattle-package.json` beside your module's `MODULE.bazel`.
