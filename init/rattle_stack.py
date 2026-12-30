@@ -45,6 +45,7 @@ MODULE = re.compile(r"[a-z](?:[a-z0-9_.-]{0,62}[a-z0-9])?")
 ID = re.compile(r"[a-z][a-z0-9_-]{0,96}")
 VERSION = re.compile(r"(?:0|[1-9][0-9]{0,8})(?:\.(?:0|[1-9][0-9]{0,8})){2}")
 SOURCE = re.compile(r"https://github\.com/[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9][A-Za-z0-9_.-]{0,99}")
+KINDS = ("library", "example", "tool")
 
 
 class DirectOnly(HTTPRedirectHandler):
@@ -96,7 +97,7 @@ def index_records(raw):
         if not isinstance(row, dict):
             raise ValueError("Malformed package.")
         uid = field(row["id"], ID)
-        if uid in items or row["kind"] not in ("tool", "library", "example"):
+        if uid in items or row["kind"] not in KINDS:
             raise ValueError("Duplicate listing or unknown kind.")
         field(row["source"], SOURCE)
         field(row["version"], VERSION)
@@ -203,6 +204,9 @@ def make_parser(json_mode=False):
     rattle_stack_mcp.register(sub)
     search = sub.add_parser("search", help="search names, authors, descriptions and tags")
     search.add_argument("terms", nargs="*")
+    search.add_argument("--kind", type=str.lower, choices=KINDS, help="show only this kind of listing")
+    search.add_argument("--tag", action="append", metavar="TAG",
+                        help="show only listings with exactly this tag. Repeat to require several")
     search.add_argument("--json", action="store_true")
     show = sub.add_parser("show", help="review the publisher, source and exact pin")
     show.add_argument("package", metavar="ID[@X.Y.Z]")
@@ -261,6 +265,9 @@ def run(args):
     if args.action == "why":
         project = rattle_inspect.checked_project(args.project)
         return rattle_inspect.display(rattle_inspect.why(project, args.library), args.json)
+    if args.action == "graph":
+        print(rattle_inspect.graph(rattle_inspect.checked_project(args.project)))
+        return 0
     if args.action in LOCAL_COMMANDS:
         raise ValueError("Omit --index for local commands.")
     if args.action == "new" and not args.package:
@@ -274,8 +281,11 @@ def run(args):
         return rattle_inspect.display(report, args.json)
     if args.action == "search":
         hits = []
+        wanted = {tag.casefold() for tag in args.tag or ()}
         for uid in sorted(items):
             row = items[uid]
+            if args.kind not in (None, row["kind"]) or not wanted <= {tag.casefold() for tag in row["tags"]}:
+                continue
             words = " ".join([uid, row["author"], row["name"], row["summary"], *row["tags"]]).casefold()
             if all(term.casefold() in words for term in args.terms):
                 hits.append({k: row[k] for k in ("id", "version", "kind", "author", "source", "summary")})

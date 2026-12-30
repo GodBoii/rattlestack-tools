@@ -12,6 +12,9 @@ def register(sub):
                                   help="check locked releases for changed or withdrawn registry entries")
     why_parser = sub.add_parser("why", allow_abbrev=False, help="show why a library is present, offline")
     why_parser.add_argument("library", metavar="[MODULE:]LIBRARY")
+    graph_parser = sub.add_parser("graph", allow_abbrev=False,
+                                  help="print the locked dependency graph as Graphviz DOT, offline")
+    graph_parser.add_argument("--project", type=Path, action="append", metavar="DIR")
     for parser in (audit_parser, why_parser):
         parser.add_argument("--project", type=Path, action="append", metavar="DIR")
         parser.add_argument("--json", action="store_true")
@@ -50,6 +53,26 @@ def why(project, selector):
                     to_visit.append([*path, key])
     return {"schema": "rattle-why/1", "project": project.name, "library": name,
             "module": spec.module, "version": spec.version, "direct": name in package.direct, "paths": paths}
+
+
+def graph(project):
+    """The locked graph as DOT. Direct selections are filled boxes, and a project depends on each of them."""
+    def quoted(text):
+        return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+    nodes, edges = [f"  {quoted(project.name)} [shape=doubleoctagon];"], []
+    for package in project.packages:
+        spec = package.spec
+        for key in sorted(spec.closure(package.direct)):
+            node = f"{spec.module}:{key}"
+            style = ", style=filled, fillcolor=lightgrey" if key in package.direct else ""
+            label = quoted(f"{key} {spec.module}@{spec.version}").replace(" ", "\\n", 1)
+            nodes.append(f"  {quoted(node)} [label={label}{style}];")
+            if key in package.direct:
+                edges.append(f"  {quoted(project.name)} -> {quoted(node)};")
+            edges.extend(f"  {quoted(node)} -> {quoted(f'{spec.module}:{child}')};"
+                         for child in sorted(spec.libraries[key].uses))
+    return "\n".join([f"digraph {quoted(project.name)} {{", "  node [shape=box];", *nodes, *edges, "}"])
 
 
 def audit(project, modules, get_catalog):

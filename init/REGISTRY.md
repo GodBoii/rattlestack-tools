@@ -43,7 +43,9 @@ Use `rattle-stack new my_app` for a dependency-free starter that works offline. 
 
 | Command | Scope |
 | --- | --- |
+| `rattle-stack search --kind KIND --tag TAG [WORDS]` | Narrows a search to one kind (`library`, `example` or `tool`) and to listings that carry exactly this tag. Repeat `--tag` to require several. |
 | `rattle-stack why NAME` | Reads the local project and prints a shortest path from each direct library that needs NAME. Works offline. |
+| `rattle-stack graph` | Prints the project's locked dependency graph as Graphviz DOT, for example `rattle-stack graph \| dot -Tsvg > graph.svg`. Works offline. Graphviz is needed only to draw it. |
 | `rattle-stack audit` | Compares the recorded releases and dependency declarations with the current index. Reports withdrawals, changed pins and newer listings. |
 | `rattle-lock --check` | Checks generated files and local vendored contents. No network access. |
 | `rattle-check --dry-run` | Shows the build command. No compiler is invoked. |
