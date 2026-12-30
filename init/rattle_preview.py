@@ -73,7 +73,7 @@ def reader():
                 raise ImportError
     except ImportError as exc:
         raise ValueError("Preview needs the optional contract reader. In this environment run "
-                         "python -m pip install rattle-contracts==0.3.1") from exc
+                         "python -m pip install rattle-contracts==0.4.0") from exc
     return rattle_contracts
 
 

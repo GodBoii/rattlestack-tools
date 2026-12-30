@@ -20,7 +20,7 @@ MAX_INPUT = 1024 * 1024
 NAME = re.compile(r"[a-z][a-z0-9_-]{0,47}")
 TOOLS = ("workspace", "project", "why", "search", "package", "contracts", "diff",
          "preview", "model", "proof_goals")
-INSTALL = 'Install the optional components with python -m pip install "rattle-init[mcp]==0.7.0".'
+INSTALL = 'Install the optional components with python -m pip install "rattle-init[mcp]==0.8.0".'
 
 
 def register(sub):
@@ -66,6 +66,7 @@ _CORE_TAGS = {
     "chacha20": "cryptography cipher encryption stream-cipher",
     "checksum": "checksum adler32 fletcher internet-checksum integrity zlib",
     "crc": "checksum crc32 crc16 integrity",
+    "ed25519": "cryptography signature signing authentication eddsa curve25519",
     "frames": "streaming packet networking framing protocols length-prefix",
     "hex": "encoding hexadecimal base16 text",
     "hkdf": "cryptography kdf key-derivation",
@@ -79,6 +80,8 @@ _CORE_TAGS = {
     "queue": "queue buffers fifo streaming ring-buffer",
     "rle": "compression encoding bytes run-length rle",
     "sha256": "cryptography hash digest sha2 integrity",
+    "sha3": "cryptography hash digest keccak shake",
+    "sha512": "cryptography hash digest sha2 sha384 integrity",
     "siphash": "cryptography hash hash-table prf",
     "slip": "framing serial slip protocols rfc1055",
     "spans": "buffers ranges parsing slices",

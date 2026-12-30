@@ -51,6 +51,8 @@ EXAMPLES = {
     if !trailer_matches(&zlib_body, 0x024d0127) || trailer_matches(&zlib_body, 0x024d0126)"""),
     "crc": ("record_intact", """let digits = [b'1', b'2', b'3', b'4', b'5', b'6', b'7', b'8', b'9'];
     if !record_intact(&digits, 0xcbf43926) || record_intact(&digits, 0xcbf43927)"""),
+    "ed25519": ("sign_note", """let signed = sign_note(&[0u8; 32], &[b'a', b'b', b'c']);
+    if signed[0] != 0x88 || signed[63] != 0x08"""),
     "frames": ("next_message", """let (again, announced, waiting) = next_message(&[0u8, 2, b'A'], 0, false);
     let (frame_end, payload, received) = next_message(&[0u8, 2, b'A', b'B'], again, true);
     let (original, too_long, rejected) = next_message(&[4u8, 1], 0, false);
@@ -88,6 +90,10 @@ EXAMPLES = {
         || p != 0 || n != 1 || q != 2 || m != 0 || r != 4 || k != 0"""),
     "sha256": ("fingerprint", """let print = fingerprint(&[b'a', b'b', b'c']);
     if print[0] != 0xba || print[31] != 0xad"""),
+    "sha3": ("content_name", """let named = content_name(&[b'a', b'b', b'c']);
+    if named[0] != 0x3a || named[31] != 0x32"""),
+    "sha512": ("document_digest", """let long = document_digest(&[b'a', b'b', b'c']);
+    if long[0] != 0xdd || long[63] != 0x9f"""),
     "siphash": ("bucket", "if bucket(&[0u8; 16], &[b'a', b'b', b'c'], 10) != 8 || bucket(&[0u8; 16], &[b'a', b'b', b'c'], 0) != 0"),
     "slip": ("body_fits", """let escaped = [0xc0u8, 1];
     if !body_fits(&escaped, 3) || body_fits(&escaped, 2)"""),

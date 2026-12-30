@@ -8,7 +8,7 @@ import sys
 from typing import NamedTuple
 
 
-__version__ = "0.7.0"
+__version__ = "0.8.0"
 
 
 def version_flag(parser: argparse.ArgumentParser) -> None:
@@ -68,8 +68,8 @@ _GUIDE = (
 
 # One reviewed source archive, independently selectable Bazel targets.
 # Bump the revision and checksum together after the Core verification run.
-CORE_VERSION = "0.5.0"
-CORE_SHA256 = "a38ea924ea9a46fa13f89ea671cf1ad6edf153ff43b4fb7417cf7a4d5c26d7a7"
+CORE_VERSION = "0.6.0"
+CORE_SHA256 = "e17ad6cce1c1f30b17792511537b17daee69eaa37b6b6da5aa5876deba80ee0a"
 CORE_URL = (f"https://github.com/rattle-stack/core/releases/download/v{CORE_VERSION}/"
             f"rattlestack-core-{CORE_VERSION}.zip")
 
@@ -223,6 +223,19 @@ pub fn record_intact(record: &[u8], stored: u32) -> bool
     crc32(record) == stored
 }""",
         ghosts=("use Rattle.stack_crc.specs as crc_spec",),
+    ),
+    "ed25519": Library(
+        "Sign messages and check signatures with Ed25519",
+        "use stack_ed25519::sign;",
+        """/// Sign a note with 32 secret random bytes. Anyone with the public key can check it.
+#[total]
+pub fn sign_note(seed: &[u8; 32], note: &[u8]) -> [u8; 64]
+    ensures value { result ≡ ed25519_spec.sign seed.now note.now }
+{
+    sign(seed, note)
+}""",
+        ("sha512",),
+        ghosts=("use Rattle.stack_ed25519.specs as ed25519_spec",),
     ),
     "frames": Library(
         "Read length-prefixed messages and report split or oversized frames",
@@ -410,6 +423,30 @@ pub fn fingerprint(file: &[u8]) -> [u8; 32]
     sha256(file)
 }""",
         ghosts=("use Rattle.stack_sha256.specs as sha256_spec",),
+    ),
+    "sha3": Library(
+        "Hash with SHA-3, or draw output of any length with SHAKE",
+        "use stack_sha3::sha3_256;",
+        """/// The SHA3-256 digest that names a piece of content.
+#[total]
+pub fn content_name(content: &[u8]) -> [u8; 32]
+    ensures value { result ≡ sha3_spec.sha3_256 content.now }
+{
+    sha3_256(content)
+}""",
+        ghosts=("use Rattle.stack_sha3.specs as sha3_spec",),
+    ),
+    "sha512": Library(
+        "Hash with SHA-512 or SHA-384, whole or in pieces",
+        "use stack_sha512::sha512;",
+        """/// The SHA-512 digest of a whole document.
+#[total]
+pub fn document_digest(document: &[u8]) -> [u8; 64]
+    ensures value { result ≡ sha512_spec.sha512 document.now }
+{
+    sha512(document)
+}""",
+        ghosts=("use Rattle.stack_sha512.specs as sha512_spec",),
     ),
     "siphash": Library(
         "Hash short keys with SipHash under a secret",
