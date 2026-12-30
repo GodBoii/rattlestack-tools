@@ -50,10 +50,11 @@ in place of `rattle-contracts` without installing anything.
 | --- | --- |
 | `rattle-contracts list FILE` | One summary per function in source order, including its location, signature, clause counts and stub marker |
 | `rattle-contracts show FILE NAME` | A standalone review stub containing the crate attribute, ghost imports, and original function header followed by `;` |
+| `rattle-contracts markdown FILE` | A Markdown reference for the file’s public functions, in source order, with header line numbers |
 | `rattle-contracts diff OLD NEW` | Added, removed and modified functions, sorted by name, with changed headers and clauses |
 
-Add `--public` to include only `pub fn` declarations. By default private
-functions are included. A visibility change appears as an addition or removal
+For list, show and diff, add `--public` to include only `pub fn` declarations.
+Those commands include private functions by default. A visibility change appears as an addition or removal
 when using `--public`. Each input is parsed in full before filtering. Use `-`
 for one UTF-8 input from stdin.
 
@@ -63,9 +64,21 @@ rattle-contracts list examples/provider.txt --public --json
 rattle-contracts diff --json examples/before.rt examples/after.rt
 ```
 
+To regenerate the contract section of a README, redirect the reference to a file:
+
+```sh
+rattle-contracts markdown examples/before.rt > CONTRACTS.md
+```
+
+This always uses the existing public-function filter. Each entry contains the
+original signature and clauses, not its implementation. Line numbers refer to
+the input file; its path is not embedded, so a checkout in another directory
+produces the same reference. Use `markdown --whole-file FILE` for the more
+permissive source reader or `markdown -` to read a file from stdin.
+
 | Exit | Meaning |
 | --- | --- |
-| 0 | Successful list or show, or no detected changes in a diff |
+| 0 | Successful list, show or markdown, or no detected changes in a diff |
 | 1 | Diff found at least one syntactic change |
 | 2 | Invalid arguments, unreadable input, unsupported declaration syntax or missing function |
 
