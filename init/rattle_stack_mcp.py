@@ -56,16 +56,26 @@ def _read(root, name, suffixes, limit=MAX_INPUT):
 # The public directory's tags for bundled Core, so a search such as "packet" finds a reader offline.
 _CORE_TAGS = {
     "ascii": "text numbers ascii parsing digits decimal hexadecimal",
+    "base64": "encoding base64 text decode rfc4648",
     "binary": "networking protocols parsing endianness packet big-endian little-endian",
+    "bits": "bit-fields alignment packing registers masks",
     "bytes": "encoding protocols network packet",
+    "calendar": "dates calendar leap-year weekday time",
+    "checksum": "checksum adler32 fletcher internet-checksum integrity zlib",
+    "crc": "checksum crc32 crc16 integrity",
     "frames": "streaming packet networking framing protocols length-prefix",
+    "hex": "encoding hexadecimal base16 text",
+    "inverse": "modular-inverse arithmetic number-theory",
     "linear": "geometry vectors math graphics",
     "math": "numerics floats inverse-sqrt math",
     "matrix": "graphics vectors math transforms matrix",
+    "numbers": "gcd lcm number-theory arithmetic",
     "queue": "queue buffers fifo streaming ring-buffer",
     "rle": "compression encoding bytes run-length rle",
+    "slip": "framing serial slip protocols rfc1055",
     "spans": "buffers ranges parsing slices",
     "text": "parsing delimiter bytes prefix search utf8 unicode",
+    "varint": "encoding leb128 varint integers protobuf wasm",
 }
 
 

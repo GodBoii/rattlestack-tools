@@ -68,8 +68,8 @@ _GUIDE = (
 
 # One reviewed source archive, independently selectable Bazel targets.
 # Bump the revision and checksum together after the Core verification run.
-CORE_VERSION = "0.3.0"
-CORE_SHA256 = "8678b6e46a33b085df9940ea0654d3c8785f2895918487fef89e4c2d053a7fe9"
+CORE_VERSION = "0.4.1"
+CORE_SHA256 = "3d76fd372c73d4ada7ac3a825b23575b22af8dc8d7d5c7d8435ad4ae163e3875"
 CORE_URL = (f"https://github.com/rattle-stack/core/releases/download/v{CORE_VERSION}/"
             f"rattlestack-core-{CORE_VERSION}.zip")
 
@@ -79,6 +79,7 @@ class Library(NamedTuple):
     imports: str
     example: str
     uses: tuple[str, ...] = ()
+    ghosts: tuple[str, ...] = ()
 
 
 LIBRARIES = {
@@ -92,6 +93,17 @@ pub fn extend_length(prefix: u32, byte: u8) -> (u32, bool)
     ensures exact { result.1 ≡ true → result.0 + 48 ≡ prefix * 10 + byte }
 {
     push_decimal_u32(prefix, byte)
+}""",
+    ),
+    "base64": Library(
+        "Encode and decode Base64 with a proved round trip",
+        "use stack_base64::encode_sextet;",
+        """/// The first Base64 character of a message comes from the top six bits of its first byte.
+#[total]
+pub fn first_character(byte: u8) -> u8
+    ensures letter { byte < 104 → result ≡ byte / 4 + 65 }
+{
+    encode_sextet(byte / 4)
 }""",
     ),
     "binary": Library(
@@ -112,6 +124,19 @@ pub fn packet_length(data: &[u8]) -> (usize, u16, bool)
 }""",
         ("bytes",),
     ),
+    "bits": Library(
+        "Align addresses and read or write packed bit fields",
+        "use stack_bits::align_down;",
+        """/// Round an address down to a block boundary. A block size that is no power of two gives false.
+#[total]
+pub fn block_start(address: u32, block: u32) -> (u32, bool)
+    ensures multiple { result.1 ≡ true → result.0 % block ≡ 0 }
+    ensures near { result.1 ≡ true → result.0 ≤ address × address < result.0 + block }
+    ensures kept { result.1 ≡ false → result.0 ≡ address }
+{
+    align_down(address, block)
+}""",
+    ),
     "bytes": Library(
         "Encode and decode unsigned words in wire order",
         "use stack_bytes::read_be;",
@@ -122,6 +147,43 @@ pub fn port(high: u8, low: u8) -> u16
 {
     read_be(high, low)
 }""",
+    ),
+    "calendar": Library(
+        "Check leap years, month lengths and dates, and count days",
+        "use stack_calendar::is_leap_year;",
+        """/// The length of February, 28 or 29 days.
+#[total]
+pub fn february_days(year: u32) -> u8
+    ensures leap { year % 400 ≡ 0 → result ≡ 29 }
+    ensures ordinary { year % 4 ≢ 0 → result ≡ 28 }
+    ensures range { 28 ≤ result × result ≤ 29 }
+{
+    if is_leap_year(year) { 29 } else { 28 }
+}""",
+    ),
+    "checksum": Library(
+        "Compute Adler-32, Fletcher-16 and the Internet checksum",
+        "use stack_checksum::adler32;",
+        """/// Compare a zlib trailer with the checksum of the data before it.
+#[total]
+pub fn trailer_matches(data: &[u8], trailer: u32) -> bool
+    ensures exact { result ≡ true ↔ trailer ≡ checksum_spec.adler32 data.now }
+{
+    adler32(data) == trailer
+}""",
+        ghosts=("use Rattle.stack_checksum.specs as checksum_spec",),
+    ),
+    "crc": Library(
+        "Compute CRC-32 and CRC-16/CCITT-FALSE, whole or in pieces",
+        "use stack_crc::crc32;",
+        """/// Compare the CRC-32 stored beside a record with the record itself.
+#[total]
+pub fn record_intact(record: &[u8], stored: u32) -> bool
+    ensures exact { result ≡ true ↔ stored ≡ crc_spec.crc32 record.now }
+{
+    crc32(record) == stored
+}""",
+        ghosts=("use Rattle.stack_crc.specs as crc_spec",),
     ),
     "frames": Library(
         "Read length-prefixed messages and report split or oversized frames",
@@ -141,6 +203,33 @@ pub fn next_message(data: &[u8], cursor: usize, eof: bool) -> (usize, u16, u8)
     read_frame(data, cursor, 1024, eof)
 }""",
         ("binary",),
+    ),
+    "hex": Library(
+        "Encode and decode hexadecimal with a proved round trip",
+        "use stack_hex::encode_nibble;",
+        """/// The two lowercase hex digits of a byte, high digit first.
+#[total]
+pub fn hex_pair(byte: u8) -> (u8, u8)
+    ensures high { result.0 ≡ hex_spec.digit (byte / 16) }
+    ensures low { result.1 ≡ hex_spec.digit (byte % 16) }
+{
+    (encode_nibble(byte / 16), encode_nibble(byte % 16))
+}""",
+        ghosts=("use Rattle.stack_hex.specs as hex_spec",),
+    ),
+    "inverse": Library(
+        "Find a modular inverse, or learn that there is none",
+        "use stack_inverse::mod_inverse_u32;",
+        """/// The number that undoes multiplication by `a` modulo `m`, or false when there is none.
+#[total]
+pub fn undo_multiplier(a: u32, m: u32) -> (u32, bool)
+    ensures undoes { result.1 ≡ true → a * result.0 % m ≡ 1 }
+    ensures found { 1 < m → gcd a m ≡ 1 → result.1 ≡ true }
+{
+    mod_inverse_u32(a, m)
+}""",
+        ("numbers",),
+        ghosts=("from native.Gcd use gcd",),
     ),
     "linear": Library(
         "Compute vector products, squared lengths and unit directions",
@@ -178,6 +267,18 @@ pub fn from_axes(horizontal: (f32, f32), vertical: (f32, f32)) -> (f32, f32, f32
     transpose2_f32((horizontal.0, horizontal.1, vertical.0, vertical.1))
 }""",
         ("linear",),
+    ),
+    "numbers": Library(
+        "Compute gcd and lcm, and import lemmas about them",
+        "use stack_numbers::gcd_u64;",
+        """/// The largest square tile that covers a floor with no cuts.
+#[total]
+pub fn largest_tile(width: u64, height: u64) -> u64
+    ensures { result ≡ gcd width height }
+{
+    gcd_u64(width, height)
+}""",
+        ghosts=("from native.Gcd use gcd",),
     ),
     "queue": Library(
         "Push, pop and inspect bytes in a caller-owned circular queue",
@@ -218,6 +319,19 @@ pub fn expand_byte(wire: &[u8], cursor: usize, consumed: u8) -> (usize, u8, u8, 
     next_byte(wire, cursor, consumed)
 }""",
     ),
+    "slip": Library(
+        "Frame serial messages with SLIP and read them back",
+        "use stack_slip::stuffed_len;",
+        """/// Whether the SLIP-stuffed body of a message fits in a buffer of `room` bytes.
+#[total]
+pub fn body_fits(message: &[u8], room: usize) -> bool
+    ensures fits { result ≡ true → length (slip_spec.stuff message.now) ≤ room }
+{
+    let (size, known) = stuffed_len(message);
+    known && size <= room
+}""",
+        ghosts=("use Rattle.stack_slip.specs as slip_spec",),
+    ),
     "spans": Library(
         "Consume an exact length or preserve the cursor on short input",
         "use stack_spans::take_exact;",
@@ -244,6 +358,18 @@ pub fn first_comma(data: &[u8], end: usize) -> (usize, bool)
     ensures kept { result.1 ≡ false → result.0 ≡ 0 }
 {
     find_byte(data, 0, end, b',')
+}""",
+    ),
+    "varint": Library(
+        "Read and write LEB128 variable-length integers",
+        "use stack_varint::encoded_len_u32;",
+        """/// Reserve space for a number in LEB128 form: one byte up to 127, five at most.
+#[total]
+pub fn reserve_for(value: u32) -> usize
+    ensures small { value < 128 → result ≡ 1 }
+    ensures range { 1 ≤ result × result ≤ 5 }
+{
+    encoded_len_u32(value)
 }""",
     ),
 }
@@ -344,6 +470,8 @@ def _starter(libs: tuple[str, ...]) -> str:
         ))
     elif "linear" in libs:
         ghosts.append("from RattleIeee.Float use canonicalize")
+    for lib in libs:
+        ghosts.extend(stmt for stmt in LIBRARIES[lib].ghosts if stmt not in ghosts)
     if ghosts:
         imports += "\n\n" + "\n".join(f"ghost {{ {stmt} }};" for stmt in ghosts)
     examples = "\n\n".join(LIBRARIES[lib].example for lib in libs)

@@ -23,20 +23,35 @@ EXAMPLES = {
     "ascii": ("extend_length", """let (maximum, accepted) = extend_length(429496729, b'5');
     let (prefix, overflow_accepted) = extend_length(429496729, b'6');
     if !accepted || maximum != u32::MAX || overflow_accepted || prefix != 429496729"""),
+    "base64": ("first_character", "if first_character(b'M') != b'T' || first_character(0) != b'A'"),
     "binary": ("packet_length", """let (next, length, ready) = packet_length(&[0x12u8, 0x34]);
     let (retry, partial, complete) = packet_length(&[0x12u8]);
     if !ready || next != 2 || length != 4660 || complete || retry != 0 || partial != 0"""),
+    "bits": ("block_start", """let (start, aligned) = block_start(4100, 4096);
+    let (same_address, bad_block) = block_start(10, 3);
+    if !aligned || start != 4096 || bad_block || same_address != 10"""),
     "bytes": ("port", "if port(0x01, 0xbb) != 443"),
+    "calendar": ("february_days", "if february_days(2000) != 29 || february_days(1900) != 28 || february_days(2024) != 29"),
+    "checksum": ("trailer_matches", """let zlib_body = [b'a', b'b', b'c'];
+    if !trailer_matches(&zlib_body, 0x024d0127) || trailer_matches(&zlib_body, 0x024d0126)"""),
+    "crc": ("record_intact", """let digits = [b'1', b'2', b'3', b'4', b'5', b'6', b'7', b'8', b'9'];
+    if !record_intact(&digits, 0xcbf43926) || record_intact(&digits, 0xcbf43927)"""),
     "frames": ("next_message", """let (again, announced, waiting) = next_message(&[0u8, 2, b'A'], 0, false);
     let (frame_end, payload, received) = next_message(&[0u8, 2, b'A', b'B'], again, true);
     let (original, too_long, rejected) = next_message(&[4u8, 1], 0, false);
     if waiting != 1 || again != 0 || announced != 2 || received != 0 || frame_end != 4
         || payload != 2 || rejected != 2 || too_long != 1025 || original != 0"""),
+    "hex": ("hex_pair", """let (high_digit, low_digit) = hex_pair(0xa5);
+    if high_digit != b'a' || low_digit != b'5'"""),
+    "inverse": ("undo_multiplier", """let (undo, exists) = undo_multiplier(3, 11);
+    let (_, none) = undo_multiplier(2, 4);
+    if !exists || undo != 4 || none"""),
     "linear": ("direction", """let (x, y) = direction(1.0f32, 0.0f32);
     if x.to_bits() != 0x3f800000 || y.to_bits() != 0"""),
     "math": ("inverse_length", "if inverse_length(4.0f32).to_bits() != 0x3f000000"),
     "matrix": ("from_axes", """let (xx, xy, yx, yy) = from_axes((2.0f32, 3.0f32), (5.0f32, 7.0f32));
     if xx != 2.0f32 || xy != 5.0f32 || yx != 3.0f32 || yy != 7.0f32"""),
+    "numbers": ("largest_tile", "if largest_tile(12, 18) != 6 || largest_tile(0, 7) != 7"),
     "queue": ("take_oldest", """let ring = [b'B', b'A'];
     let (front, left, oldest, popped) = take_oldest(&ring, 1, 2);
     let (last, count, newest, read) = take_oldest(&ring, front, left);
@@ -49,6 +64,8 @@ EXAMPLES = {
     let (r, k, c, ok_c) = expand_byte(&runs, q, m);
     if !ok_a || !ok_b || !ok_c || a != b'A' || b != b'A' || c != b'B'
         || p != 0 || n != 1 || q != 2 || m != 0 || r != 4 || k != 0"""),
+    "slip": ("body_fits", """let escaped = [0xc0u8, 1];
+    if !body_fits(&escaped, 3) || body_fits(&escaped, 2)"""),
     "spans": ("header", """let (end, taken) = header(2, 6);
     let (kept, missing) = header(2, 5);
     if end != 6 || taken != 4 || kept != 2 || missing != 0"""),
@@ -57,6 +74,7 @@ EXAMPLES = {
     let (unchanged, outside) = first_comma(&field, 1);
     let (at_zero, present) = first_comma(&[b','], 1);
     if !found || comma != 1 || outside || unchanged != 0 || !present || at_zero != 0"""),
+    "varint": ("reserve_for", "if reserve_for(127) != 1 || reserve_for(128) != 2 || reserve_for(u32::MAX) != 5"),
 }
 
 

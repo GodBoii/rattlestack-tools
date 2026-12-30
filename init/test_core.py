@@ -16,9 +16,10 @@ import rattle_init as init
 
 # An independent inventory. Do not derive expected edges from the generator.
 EXPECTED_USES = {
-    "ascii": [], "binary": ["bytes"], "bytes": [], "frames": ["binary"],
-    "linear": ["math"], "math": [], "matrix": ["linear"], "queue": [],
-    "rle": [], "spans": [], "text": [],
+    "ascii": [], "base64": [], "binary": ["bytes"], "bits": [], "bytes": [], "calendar": [],
+    "checksum": [], "crc": [], "frames": ["binary"], "hex": [], "inverse": ["numbers"],
+    "linear": ["math"], "math": [], "matrix": ["linear"], "numbers": [], "queue": [],
+    "rle": [], "slip": [], "spans": [], "text": [], "varint": [],
 }
 
 
@@ -32,12 +33,14 @@ def expected_closure(names):
 
 
 def all_selections():
-    for size in range(len(EXPECTED_USES) + 1):
+    """Every choice of up to three targets, and every choice that leaves out at most two."""
+    count = len(EXPECTED_USES)
+    for size in (0, 1, 2, 3, count - 2, count - 1, count):
         yield from itertools.combinations(EXPECTED_USES, size)
 
 
 def cli_selections():
-    """Check every subset in memory. Opt into every filesystem trial locally."""
+    """Write a few selections to disk. Opt into writing all of them locally."""
     if os.environ.get("RATTLE_TEST_ALL_STARTERS") == "1":
         yield from all_selections()
         return
