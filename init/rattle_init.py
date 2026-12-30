@@ -8,7 +8,7 @@ import sys
 from typing import NamedTuple
 
 
-__version__ = "0.6.0"
+__version__ = "0.7.0"
 
 
 def version_flag(parser: argparse.ArgumentParser) -> None:
@@ -68,8 +68,8 @@ _GUIDE = (
 
 # One reviewed source archive, independently selectable Bazel targets.
 # Bump the revision and checksum together after the Core verification run.
-CORE_VERSION = "0.4.1"
-CORE_SHA256 = "3d76fd372c73d4ada7ac3a825b23575b22af8dc8d7d5c7d8435ad4ae163e3875"
+CORE_VERSION = "0.5.0"
+CORE_SHA256 = "a38ea924ea9a46fa13f89ea671cf1ad6edf153ff43b4fb7417cf7a4d5c26d7a7"
 CORE_URL = (f"https://github.com/rattle-stack/core/releases/download/v{CORE_VERSION}/"
             f"rattlestack-core-{CORE_VERSION}.zip")
 
@@ -83,6 +83,20 @@ class Library(NamedTuple):
 
 
 LIBRARIES = {
+    "aead": Library(
+        "Encrypt and authenticate with ChaCha20-Poly1305",
+        "use stack_aead::open;",
+        """/// Decrypt a received packet in place, but only if its tag is right. A refused packet stays as it was.
+#[total]
+pub fn read_packet(key: &[u8; 32], nonce: &[u8; 12], header: &[u8], body: &mut [u8], tag: &[u8; 16]) -> bool
+    ensures authentic { result ≡ true → tag.now ≡ aead_spec.tag key.now nonce.now header.now body.old }
+    ensures kept { result ≡ false → body.new ≡ body.old }
+{
+    open(key, nonce, header, body, tag)
+}""",
+        ("chacha20", "poly1305", "tagcmp"),
+        ghosts=("use Rattle.stack_aead.specs as aead_spec",),
+    ),
     "ascii": Library(
         "Parse decimal and hexadecimal digits with checked decimal accumulation",
         "use stack_ascii::push_decimal_u32;",
@@ -137,6 +151,18 @@ pub fn block_start(address: u32, block: u32) -> (u32, bool)
     align_down(address, block)
 }""",
     ),
+    "blake2s": Library(
+        "Hash with BLAKE2s, with or without a key",
+        "use stack_blake2s::blake2s256;",
+        """/// A short name for a block of content.
+#[total]
+pub fn content_id(content: &[u8]) -> [u8; 32]
+    ensures value { result ≡ blake2s_spec.blake2s 32 [] content.now }
+{
+    blake2s256(content)
+}""",
+        ghosts=("use Rattle.stack_blake2s.specs as blake2s_spec",),
+    ),
     "bytes": Library(
         "Encode and decode unsigned words in wire order",
         "use stack_bytes::read_be;",
@@ -160,6 +186,19 @@ pub fn february_days(year: u32) -> u8
 {
     if is_leap_year(year) { 29 } else { 28 }
 }""",
+    ),
+    "chacha20": Library(
+        "Encrypt with the ChaCha20 stream cipher, without authentication",
+        "use stack_chacha20::xor_stream;",
+        """/// Encrypt or decrypt in place. Never use a nonce twice with one key, and add a MAC before use.
+#[total]
+pub fn crypt(key: &[u8; 32], nonce: &[u8; 12], data: &mut [u8]) -> bool
+    ensures value { result ≡ true → data.new ≡ chacha20_spec.chacha20 key.now 1 nonce.now data.old }
+    ensures kept { result ≡ false → data.new ≡ data.old }
+{
+    xor_stream(key, 1, nonce, data)
+}""",
+        ghosts=("use Rattle.stack_chacha20.specs as chacha20_spec",),
     ),
     "checksum": Library(
         "Compute Adler-32, Fletcher-16 and the Internet checksum",
@@ -216,6 +255,35 @@ pub fn hex_pair(byte: u8) -> (u8, u8)
     (encode_nibble(byte / 16), encode_nibble(byte % 16))
 }""",
         ghosts=("use Rattle.stack_hex.specs as hex_spec",),
+    ),
+    "hkdf": Library(
+        "Derive keys with HKDF-SHA-256",
+        "use stack_hkdf::expand;",
+        """/// Derive a 32-byte key for one purpose from a pseudorandom key. The label keeps purposes apart.
+#[total]
+pub fn purpose_key(prk: &[u8; 32], label: &[u8], key: &mut [u8; 32]) -> bool
+    ensures value { length label.now + 97 < 2 ^ 61 → key.new ≡ hkdf_spec.expand prk.now label.now 32 }
+    ensures always { result ≡ true }
+{
+    expand(prk, label, key)
+}""",
+        ("hmac", "sha256"),
+        ghosts=("use Rattle.stack_hkdf.specs as hkdf_spec",),
+    ),
+    "hmac": Library(
+        "Make and check HMAC-SHA-256 tags",
+        "use stack_hmac::verify;",
+        """/// Accept a signed request only when its whole HMAC tag is right.
+#[total]
+pub fn request_signed(key: &[u8; 32], request: &[u8], tag: &[u8]) -> bool
+    ensures signed {
+        length request.now + 64 < 2 ^ 61 → result ≡ true → tag.now ≡ hmac_spec.hmac key.now request.now
+    }
+{
+    verify(key, request, tag)
+}""",
+        ("sha256", "tagcmp"),
+        ghosts=("use Rattle.stack_hmac.specs as hmac_spec",),
     ),
     "inverse": Library(
         "Find a modular inverse, or learn that there is none",
@@ -280,6 +348,18 @@ pub fn largest_tile(width: u64, height: u64) -> u64
 }""",
         ghosts=("from native.Gcd use gcd",),
     ),
+    "poly1305": Library(
+        "Compute a Poly1305 tag under a one-time key",
+        "use stack_poly1305::poly1305;",
+        """/// The tag of one message under a key that is never used again.
+#[total]
+pub fn one_time_tag(key: &[u8; 32], message: &[u8]) -> [u8; 16]
+    ensures value { result ≡ poly1305_spec.poly1305 key.now message.now }
+{
+    poly1305(key, message)
+}""",
+        ghosts=("use Rattle.stack_poly1305.specs as poly1305_spec",),
+    ),
     "queue": Library(
         "Push, pop and inspect bytes in a caller-owned circular queue",
         "use stack_queue::pop_byte;",
@@ -319,6 +399,29 @@ pub fn expand_byte(wire: &[u8], cursor: usize, consumed: u8) -> (usize, u8, u8, 
     next_byte(wire, cursor, consumed)
 }""",
     ),
+    "sha256": Library(
+        "Hash with SHA-256, whole or in pieces",
+        "use stack_sha256::sha256;",
+        """/// The SHA-256 digest that identifies a file's bytes.
+#[total]
+pub fn fingerprint(file: &[u8]) -> [u8; 32]
+    ensures value { length file.now < 2 ^ 61 → result ≡ sha256_spec.sha256 file.now }
+{
+    sha256(file)
+}""",
+        ghosts=("use Rattle.stack_sha256.specs as sha256_spec",),
+    ),
+    "siphash": Library(
+        "Hash short keys with SipHash under a secret",
+        "use stack_siphash::siphash13;",
+        """/// Pick a hash-table bucket under a secret key. Zero buckets give bucket zero.
+#[total]
+pub fn bucket(key: &[u8; 16], name: &[u8], buckets: u64) -> u64
+    ensures inside { 0 < buckets → result < buckets }
+{
+    if buckets == 0 { 0 } else { siphash13(key, name) % buckets }
+}""",
+    ),
     "slip": Library(
         "Frame serial messages with SLIP and read them back",
         "use stack_slip::stuffed_len;",
@@ -343,6 +446,17 @@ pub fn header(cursor: u32, size: u32) -> (u32, u32)
     ensures full { cursor + 4 ≤ size → result.0 ≡ cursor + 4 × result.1 ≡ 4 }
 {
     take_exact(cursor, 4, size)
+}""",
+    ),
+    "tagcmp": Library(
+        "Compare tags without an early exit",
+        "use stack_tagcmp::equal32;",
+        """/// Accept a tag only when all 32 bytes match, with no early exit.
+#[total]
+pub fn tag_accepted(expected: &[u8; 32], received: &[u8; 32]) -> bool
+    ensures exact { result ≡ true ↔ expected.now ≡ received.now }
+{
+    equal32(expected, received)
 }""",
     ),
     "text": Library(
@@ -371,6 +485,18 @@ pub fn reserve_for(value: u32) -> usize
 {
     encoded_len_u32(value)
 }""",
+    ),
+    "x25519": Library(
+        "Agree on a shared secret with X25519",
+        "use stack_x25519::x25519_base;",
+        """/// The public key to send to the other side, from 32 secret random bytes.
+#[total]
+pub fn public_key(secret: &[u8; 32]) -> [u8; 32]
+    ensures value { result ≡ x25519_spec.X25519 secret.now x25519_spec.basepoint }
+{
+    x25519_base(secret)
+}""",
+        ghosts=("use Rattle.stack_x25519.specs as x25519_spec",),
     ),
 }
 

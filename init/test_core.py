@@ -16,10 +16,12 @@ import rattle_init as init
 
 # An independent inventory. Do not derive expected edges from the generator.
 EXPECTED_USES = {
-    "ascii": [], "base64": [], "binary": ["bytes"], "bits": [], "bytes": [], "calendar": [],
-    "checksum": [], "crc": [], "frames": ["binary"], "hex": [], "inverse": ["numbers"],
-    "linear": ["math"], "math": [], "matrix": ["linear"], "numbers": [], "queue": [],
-    "rle": [], "slip": [], "spans": [], "text": [], "varint": [],
+    "aead": ["chacha20", "poly1305", "tagcmp"], "ascii": [], "base64": [], "binary": ["bytes"],
+    "bits": [], "blake2s": [], "bytes": [], "calendar": [], "chacha20": [], "checksum": [], "crc":
+    [], "frames": ["binary"], "hex": [], "hkdf": ["hmac", "sha256"], "hmac": ["sha256", "tagcmp"],
+    "inverse": ["numbers"], "linear": ["math"], "math": [], "matrix": ["linear"], "numbers": [],
+    "poly1305": [], "queue": [], "rle": [], "sha256": [], "siphash": [], "slip": [], "spans": [],
+    "tagcmp": [], "text": [], "varint": [], "x25519": [],
 }
 
 
@@ -53,6 +55,16 @@ def cli_selections():
     yield ("ascii", "binary", "bytes", "linear", "math", "spans")
     yield ("frames", "matrix", "queue", "rle", "text")
     yield tuple(EXPECTED_USES)
+
+
+class DocsTests(unittest.TestCase):
+    def test_readme_lists_every_library_at_the_pinned_version(self):
+        text = (Path(__file__).resolve().parent / "README.md").read_text(encoding="utf-8")
+        for key, library in init.LIBRARIES.items():
+            uses = [name for name in expected_closure([key]) if name != key]
+            row = (f"| [{key}](https://github.com/rattle-stack/core/tree/v{init.CORE_VERSION}/{key}) | "
+                   f"{library.summary} | {', '.join(uses) or '—'} |")
+            self.assertIn(row, text)
 
 
 class PackageTests(unittest.TestCase):

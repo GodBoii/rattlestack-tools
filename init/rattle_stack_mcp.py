@@ -20,7 +20,7 @@ MAX_INPUT = 1024 * 1024
 NAME = re.compile(r"[a-z][a-z0-9_-]{0,47}")
 TOOLS = ("workspace", "project", "why", "search", "package", "contracts", "diff",
          "preview", "model", "proof_goals")
-INSTALL = 'Install the optional components with python -m pip install "rattle-init[mcp]==0.6.0".'
+INSTALL = 'Install the optional components with python -m pip install "rattle-init[mcp]==0.7.0".'
 
 
 def register(sub):
@@ -55,27 +55,37 @@ def _read(root, name, suffixes, limit=MAX_INPUT):
 
 # The public directory's tags for bundled Core, so a search such as "packet" finds a reader offline.
 _CORE_TAGS = {
+    "aead": "cryptography encryption aead chacha20-poly1305 authentication",
     "ascii": "text numbers ascii parsing digits decimal hexadecimal",
     "base64": "encoding base64 text decode rfc4648",
     "binary": "networking protocols parsing endianness packet big-endian little-endian",
     "bits": "bit-fields alignment packing registers masks",
+    "blake2s": "cryptography hash blake2 digest mac",
     "bytes": "encoding protocols network packet",
     "calendar": "dates calendar leap-year weekday time",
+    "chacha20": "cryptography cipher encryption stream-cipher",
     "checksum": "checksum adler32 fletcher internet-checksum integrity zlib",
     "crc": "checksum crc32 crc16 integrity",
     "frames": "streaming packet networking framing protocols length-prefix",
     "hex": "encoding hexadecimal base16 text",
+    "hkdf": "cryptography kdf key-derivation",
+    "hmac": "cryptography mac authentication sha256",
     "inverse": "modular-inverse arithmetic number-theory",
     "linear": "geometry vectors math graphics",
     "math": "numerics floats inverse-sqrt math",
     "matrix": "graphics vectors math transforms matrix",
     "numbers": "gcd lcm number-theory arithmetic",
+    "poly1305": "cryptography mac authentication one-time",
     "queue": "queue buffers fifo streaming ring-buffer",
     "rle": "compression encoding bytes run-length rle",
+    "sha256": "cryptography hash digest sha2 integrity",
+    "siphash": "cryptography hash hash-table prf",
     "slip": "framing serial slip protocols rfc1055",
     "spans": "buffers ranges parsing slices",
+    "tagcmp": "cryptography constant-time comparison",
     "text": "parsing delimiter bytes prefix search utf8 unicode",
     "varint": "encoding leb128 varint integers protobuf wasm",
+    "x25519": "cryptography key-exchange diffie-hellman curve25519",
 }
 
 
