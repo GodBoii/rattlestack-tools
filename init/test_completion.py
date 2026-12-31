@@ -31,7 +31,8 @@ class BashCompletionTests(unittest.TestCase):
         set -e
         generated=$(rattle-stack completion bash)
         source /dev/stdin <<< "$generated"
-        complete -p rattle-stack >/dev/null
+        # Paths such as '--index ./mir' fall back to Readline's file names.
+        [[ $(complete -p rattle-stack) == *'-o default'* ]]
         COMP_LINE=$1
         COMP_POINT=${#COMP_LINE}
         COMP_WORDBREAKS=:=@

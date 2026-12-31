@@ -69,10 +69,11 @@ This covers discovery and project setup. A build may still need the Rattle toolc
 In a checkout with this version installed, enable completion for this shell:
 
 ```bash
-source <(rattle-stack completion bash)
+eval "$(rattle-stack completion bash)"
 ```
 
-The generator writes the script to stdout, not to your shell profile. Tab
+This also works in the Bash 3.2 that macOS ships. The generator writes the script
+to stdout, not to your shell profile. File names still complete as before. Tab
 completes commands and flags offline. For example, try `rattle-stack upgrade --`.
 To complete published package IDs, type `rattle-stack --index /path/to/index.json show core-`
 and press Tab. Only an explicitly supplied local snapshot is read; a missing

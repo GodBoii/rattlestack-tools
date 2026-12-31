@@ -15,7 +15,7 @@ BASH = r"""_rattle_stack_complete() {
         COMPREPLY+=("$match")
     done < <(command rattle-stack --complete-bash "${COMP_LINE:0:COMP_POINT}" "$COMP_WORDBREAKS")
 }
-complete -F _rattle_stack_complete rattle-stack"""
+complete -o default -F _rattle_stack_complete rattle-stack"""
 
 
 def _words(line):

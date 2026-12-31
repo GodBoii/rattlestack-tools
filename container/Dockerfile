@@ -7,8 +7,8 @@ LABEL org.opencontainers.image.title="RattleStack Tools" \
       org.opencontainers.image.url="https://github.com/rattle-stack/tools" \
       org.opencontainers.image.version="0.8.0" \
       org.opencontainers.image.licenses="Apache-2.0" \
-      org.opencontainers.image.base.name="docker.io/library/python:3.13-slim-trixie" \
-      org.opencontainers.image.base.digest="sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534"
+      org.opencontainers.image.base.name="docker.io/library/python:3.15-slim-trixie" \
+      org.opencontainers.image.base.digest="sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a"
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONNOUSERSITE=1 \
