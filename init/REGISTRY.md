@@ -64,6 +64,27 @@ rattle-stack --index /path/to/index.json show sample-text
 
 This covers discovery and project setup. A build may still need the Rattle toolchain, upstream ZIPs and Bazel dependencies. Commit `rattle.lock` and, after the first real build, `MODULE.bazel.lock`. Use [locked checks](CHECK.md) in CI.
 
+## Complete commands in Bash
+
+In a checkout with this version installed, enable completion for this shell:
+
+```bash
+source <(rattle-stack completion bash)
+```
+
+The generator writes the script to stdout, not to your shell profile. Tab
+completes commands and flags offline. For example, try `rattle-stack upgrade --`.
+To complete published package IDs, type `rattle-stack --index /path/to/index.json show core-`
+and press Tab. Only an explicitly supplied local snapshot is read; a missing
+snapshot suppresses package suggestions but not flags.
+
+Inside a generated project, `rattle-stack why ` offers direct and transitive
+libraries from the checked lock. If two modules export `text`, use the
+offered `module:text` names. `remove` offers only direct selections. Use
+`--project "path with spaces"` before the selector to choose another project.
+With both a checked project and a local index, `upgrade` and `rollback`
+complete eligible versioned IDs for direct packages.
+
 ## Know what to trust
 
 The client fetches catalog metadata from the fixed registry origin over HTTPS. Catalog hashes bind the index to its release files. Each archive points to the original GitHub repository. Bazel checks the pinned archive digest when fetching it. Review the package, its license and build rules before a build. A checksum identifies bytes and cannot certify a publisher, make a proof complete or sandbox code. Rattle is a research preview.

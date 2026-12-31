@@ -73,8 +73,7 @@ def _build(manifest: Path, url: str | None) -> tuple[str, bytes, bytes]:
     return prefix + ".zip", payload, metadata
 
 
-def main(argv: list[str] | None = None) -> int:
-    json_mode = wants_json(argv)
+def make_parser(json_mode=False):
     cli = argument_parser(
         json_mode, prog="rattle-pack", description=__doc__, allow_abbrev=False,
         epilog="List only MODULE.bazel, BUILD.bazel, LICENSE, NOTICE, .rt and .antt files. "
@@ -89,6 +88,12 @@ def main(argv: list[str] | None = None) -> int:
     preview.add_argument("--dry-run", action="store_true", help="validate and hash without writing files")
     preview.add_argument("--list", action="store_true", help="show the exact archive members without writing")
     cli.add_argument("--json", action="store_true", help="print the catalog or, with --list, the member names")
+    return cli
+
+
+def main(argv: list[str] | None = None) -> int:
+    json_mode = wants_json(argv)
+    cli = make_parser(json_mode)
     try:
         args = cli.parse_args(argv)
         if not (args.out or args.dry_run or args.list):
