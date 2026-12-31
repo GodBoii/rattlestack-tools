@@ -14,6 +14,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 import rattle_add
 import rattle_bundle
 import rattle_check
+import rattle_completion
 import rattle_demo
 import rattle_doctor
 import rattle_explore
@@ -190,6 +191,8 @@ def make_parser(json_mode=False):
     sub = parser.add_subparsers(dest="action", required=True)
     for command, (_, description) in LOCAL_COMMANDS.items():
         sub.add_parser(command, help=description)
+    complete = sub.add_parser("completion", help="print a shell completion script; never edits your profile")
+    complete.add_argument("shell", choices=("bash",))
     rattle_inspect.register(sub)
     rattle_doctor.register(sub)
     rattle_publish.register(sub)
@@ -227,6 +230,9 @@ def make_parser(json_mode=False):
 
 
 def run(args):
+    if args.action == "completion":
+        print(rattle_completion.BASH)
+        return 0
     for attr, flag, default in (("index", "--index", None), ("project", "--project", Path(".")),
                                 ("package", "--with", None)):
         values = getattr(args, attr, None)
@@ -336,6 +342,10 @@ def run(args):
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
+    if len(argv) == 3 and argv[0] == "--complete-bash":
+        for match in rattle_completion.candidates(argv[1], argv[2], make_parser(), LOCAL_COMMANDS, read_index):
+            print(match)
+        return 0
     if argv and argv[0] in LOCAL_COMMANDS:
         return LOCAL_COMMANDS[argv[0]][0].main(argv[1:])
     json_mode = rattle_init.wants_json(argv)

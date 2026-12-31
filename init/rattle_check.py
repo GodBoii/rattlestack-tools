@@ -191,7 +191,7 @@ def _show(text: str) -> None:
         print(text.encode("ascii", errors="backslashreplace").decode("ascii"))
 
 
-def main(argv: list[str] | None = None) -> int:
+def make_parser():
     cli = _CLI(prog="rattle-check", allow_abbrev=False, description=__doc__)
     version_flag(cli)
     cli.add_argument("--target", action="append", help="one exact local Bazel label, e.g. //packets:wire")
@@ -204,6 +204,11 @@ def main(argv: list[str] | None = None) -> int:
                           "and Bazel's cache. Bazel still looks up registry metadata it has not cached")
     cli.add_argument("--dry-run", action="store_true", help="preview the command without running Bazel")
     cli.add_argument("--json", action="store_true", help="write a JSON summary to stdout and the build log to stderr")
+    return cli
+
+
+def main(argv: list[str] | None = None) -> int:
+    cli = make_parser()
     argv = sys.argv[1:] if argv is None else argv
     report = dict(schema="rattle-check/1", status="setup_error", target=None, command=[],
                   exit_code=2, bazel_exit_code=None, error=None, parser=None,

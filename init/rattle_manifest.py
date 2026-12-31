@@ -142,8 +142,7 @@ def draft(root: Path) -> tuple[dict, list[str]]:
     return manifest, notes
 
 
-def main(argv=None) -> int:
-    json_mode = wants_json(argv)
+def make_parser(json_mode=False):
     parser = argument_parser(
         json_mode, prog="rattle-stack manifest", description=__doc__, allow_abbrev=False,
         epilog="Tests, examples, benchmarks, docs, hidden files and links are left out. Read the list before "
@@ -152,6 +151,12 @@ def main(argv=None) -> int:
     parser.add_argument("--project", type=Path, default=Path("."), help="folder with MODULE.bazel, default here")
     parser.add_argument("--write", action="store_true", help="save it as a new rattle-package.json in that folder")
     parser.add_argument("--json", action="store_true", help="report the manifest and notes as one JSON object")
+    return parser
+
+
+def main(argv=None) -> int:
+    json_mode = wants_json(argv)
+    parser = make_parser(json_mode)
     try:
         args = parser.parse_args(argv)
         manifest, notes = draft(args.project)

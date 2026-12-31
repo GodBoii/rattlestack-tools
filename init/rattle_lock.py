@@ -244,8 +244,7 @@ def _package_tree(report):
         visit(name, "    ")
 
 
-def main(argv=None) -> int:
-    json_mode = wants_json(argv)
+def make_parser(json_mode=False):
     parser = argument_parser(json_mode, prog="rattle-lock", description=__doc__, allow_abbrev=False)
     version_flag(parser)
     parser.add_argument("--project", type=Path, default=Path("."), help="path to a generated project")
@@ -253,6 +252,12 @@ def main(argv=None) -> int:
                         help="compare selected exports with a catalog. Repeat for distinct modules")
     parser.add_argument("--check", action="store_true", help="print a short verdict instead of the dependency tree")
     parser.add_argument("--json", action="store_true", help="report machine-readable dependencies and status")
+    return parser
+
+
+def main(argv=None) -> int:
+    json_mode = wants_json(argv)
+    parser = make_parser(json_mode)
     try:
         args = parser.parse_args(argv)
         report = check_project(args.project, args.catalog)
