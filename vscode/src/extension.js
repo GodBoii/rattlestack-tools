@@ -3,6 +3,7 @@
 const vscode = require('vscode')
 const { analyze, completions, identify, indentation } = require('./language')
 const { MAX_LENGTH, scan } = require('./scan')
+const { registerBuildLogCommands } = require('./build-log')
 
 const selector = { language: 'rattle' }
 const source = 'RattleStack (structure only)'
@@ -149,6 +150,7 @@ function activate(context) {
     { dispose() { for (const doc of pending.keys()) cancel(doc) } },
   )
   for (const doc of workspace.textDocuments) refresh(doc)
+  registerBuildLogCommands(vscode, context)
 }
 
 module.exports = { activate }

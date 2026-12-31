@@ -33,12 +33,17 @@ function document(text, languageId = 'rattle') {
 
 function host(...documents) {
   const providers = new Map(), events = new Map(), markers = new Map(), timers = new Map()
-  const settings = new Map()
+  const settings = new Map(), commands = new Map(), imported = new Map()
   const context = { subscriptions: [] }
   let disposed = false
   const languages = {
     createDiagnosticCollection(name) {
-      assert.equal(name, 'rattlestack-structure')
+      assert.ok(['rattlestack-structure', 'rattlestack-build-log'].includes(name))
+      if (name === 'rattlestack-build-log') return {
+        set(uri, problems) { imported.set(uri, problems) },
+        clear() { imported.clear() },
+        dispose() { imported.clear() },
+      }
       return {
         set(uri, problems) { assert.equal(disposed, false); markers.set(uri, Array.from(problems)) },
         delete(uri) { markers.delete(uri) },
@@ -74,6 +79,13 @@ function host(...documents) {
     'Keyword', 'Field', 'Property', 'Reference', 'Class', 'Enum', 'Interface', 'Module'].map((name, i) => [name, i]))
   const vscode = {
     languages, workspace, CompletionItemKind: kinds, SymbolKind: kinds,
+    commands: {
+      registerCommand(name, callback) {
+        commands.set(name, callback)
+        return { dispose() { commands.delete(name) } }
+      },
+    },
+    window: {},
     CodeActionKind: { QuickFix: 'quickfix' },
     CodeAction: class { constructor(title, kind) { Object.assign(this, { title, kind }) } },
     WorkspaceEdit: class {
@@ -103,7 +115,7 @@ function host(...documents) {
     module: { exports: {} },
     require(id) {
       if (id === 'vscode') return vscode
-      assert.ok(['./language', './scan'].includes(id), id)
+      assert.ok(['./language', './scan', './build-log'].includes(id), id)
       return require(path.resolve(path.dirname(entry), id))
     },
     setTimeout(callback, delay) {
@@ -117,7 +129,7 @@ function host(...documents) {
   vm.runInNewContext(fs.readFileSync(entry, 'utf8'), api, { filename: entry })
   api.module.exports.activate(context)
   return {
-    providers, markers, settings, timers, events,
+    providers, markers, settings, timers, events, commands, imported,
     edit(doc, next) { doc.change(next); events.get('ChangeTextDocument')({ document: doc }) },
     settle() { for (const callback of Array.from(timers.values())) callback() },
     dispose() { for (const subscription of context.subscriptions) subscription.dispose() },
@@ -128,6 +140,7 @@ test('loads all six providers for Rattle and leaves AnTT and other languages unt
   const rt = document('fn f() {}'), proof = document('mod proofs {', 'antt'), js = document('[', 'javascript')
   const h = host(rt, proof, js)
   assert.equal(h.providers.size, 6)
+  assert.deepEqual(Array.from(h.commands.keys()), manifest.contributes.commands.map(c => c.command))
   assert.deepEqual(h.markers.get(rt.uri), [])
   assert.equal(h.markers.size, 1)
   assert.equal(proof.reads + js.reads, 0)
@@ -135,7 +148,7 @@ test('loads all six providers for Rattle and leaves AnTT and other languages unt
   assert.equal(syntaxOnly.provideDocumentFormattingEdits(proof, {}, active).length, 0)
   assert.equal(proof.reads, 0)
   h.dispose()
-  assert.equal(h.providers.size + h.markers.size + h.events.size + h.timers.size, 0)
+  assert.equal(h.providers.size + h.markers.size + h.events.size + h.timers.size + h.commands.size + h.imported.size, 0)
 })
 
 test('on open, debounced edit, settings, close and dispose never leave stale results', () => {

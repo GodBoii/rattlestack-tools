@@ -2,7 +2,7 @@
 
 Edit [Rattle](https://github.com/anthropics/rattle) programs in `.rt` files and AnTT proofs in `.antt` files. Version 0.2.0 adds completions, local navigation, structural diagnostics and indentation formatting for Rattle. Both languages keep syntax highlighting, snippets, bracket pairing, comment commands and the `$rattle` task matcher.
 
-The independent RattleStack extension works offline. Its JavaScript runs in the desktop VS Code extension host and reads only open Rattle documents and the diagnostic setting. It has no runtime dependencies. It never opens imports, contacts a server, evaluates your project or runs a compiler. The language features also work in an untrusted workspace.
+The independent RattleStack extension works offline. Its JavaScript runs in the desktop VS Code extension host and reads open Rattle documents and the diagnostic setting. The explicit saved-log import command also reads a chosen local log and matching files in a chosen local source folder. It has no runtime dependencies. It never follows source imports, contacts a server, evaluates your project or runs a compiler. The language features also work in an untrusted workspace.
 
 ## Try the editor
 
@@ -111,6 +111,31 @@ In a trusted Bazel workspace with a working Rattle toolchain, add `"problemMatch
 Run **Tasks: Run Build Task** and open **Problems**. Select a diagnostic to jump to its reported line and column. Use a target from your workspace if you are outside Core.
 
 The matcher expects an unprefixed `error:` or `warning:` message immediately followed by `--> path:line:column` for a `.rt` or `.antt` file. Use uncolored output. Relative paths should resolve from the open workspace folder. Generated paths may point into a separate build directory. For unresolved goals the compiler location points to the **function declaration**. Read the terminal or use [Rattle Goals](https://github.com/rattle-stack/tools/tree/main/goals) for each individual goal line and its reported values. Always check the build exit status.
+
+### Import saved proof goals
+
+Run **Rattle: Import Saved Build Log** from the Command Palette. Select a
+local unprefixed compiler log and then the local folder from which its source
+paths resolve. In the full Tools checkout, select
+`goals/fixtures/distance.log` and use `goals/fixtures` as the source folder.
+The Problems panel jumps to the `case2` label of `distance` in
+`distance-bad/src/lib.rt` rather than its declaration.
+
+Imported entries are separate warnings labeled **RattleStack (saved build
+log, unverified)**. Even a unique source match is unverified: the log has no
+source digest. Each warning retains the reported location and a reference to
+the original log line. If a file is missing, outside the chosen folder, or
+the function or label is ambiguous, select the warning to jump to the
+saved log instead. Files are matched by exact path, never by basename.
+
+The command reads saved files only, never starts a build, and does not follow
+symlinks outside the chosen source folder. Import again after editing the
+sources or choosing a new log; **Rattle: Clear Imported Build Log** removes
+only this collection. A canceled import leaves previous results in place.
+Logs are limited to 2 MiB and 1,000 goals. Source analysis uses the same
+editor limits plus a 128-file and 16 MiB aggregate read budget; skipped
+matches stay on the log. Live structural diagnostics and the task matcher
+remain independent.
 
 ## Development
 

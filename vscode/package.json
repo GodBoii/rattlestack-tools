@@ -24,6 +24,7 @@
     "src/extension.js",
     "src/language.js",
     "src/scan.js",
+    "src/build-log.js",
     "syntaxes/rattle.tmLanguage.json",
     "syntaxes/antt.tmLanguage.json",
     "snippets/rattle.json",
@@ -36,6 +37,10 @@
     "NOTICE"
   ],
   "contributes": {
+    "commands": [
+      { "command": "rattle.importBuildLog", "title": "Rattle: Import Saved Build Log" },
+      { "command": "rattle.clearBuildLog", "title": "Rattle: Clear Imported Build Log" }
+    ],
     "configuration": {
       "title": "RattleStack",
       "properties": {

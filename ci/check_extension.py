@@ -7,7 +7,7 @@ from xml.etree import ElementTree
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1] / "vscode"
-RUNTIME = {"src/extension.js", "src/language.js", "src/scan.js"}
+RUNTIME = {"src/extension.js", "src/language.js", "src/scan.js", "src/build-log.js"}
 FILES = RUNTIME | {"NOTICE", "LICENSE", "README.md", "rattlestack.png"}
 for language in ("rattle", "antt"):
     FILES.update({f"snippets/{language}.json", f"syntaxes/{language}.tmLanguage.json",
@@ -40,7 +40,7 @@ def check_archive(archive):
     require(not {"browser", "activationEvents", "dependencies", "optionalDependencies",
                  "extensionDependencies", "extensionPack"}.intersection(source),
             "Unexpected dependencies or explicit activation")
-    require(set(source["contributes"]) == {"configuration", "languages", "grammars",
+    require(set(source["contributes"]) == {"commands", "configuration", "languages", "grammars",
                                           "snippets", "problemMatchers"},
             "Review new extension contributions")
     identity = ElementTree.fromstring(archive.read("extension.vsixmanifest")).find(".//{*}Identity")
