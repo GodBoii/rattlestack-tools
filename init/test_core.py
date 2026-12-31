@@ -17,9 +17,10 @@ import rattle_init as init
 # An independent inventory. Do not derive expected edges from the generator.
 EXPECTED_USES = {
     "aead": ["chacha20", "poly1305", "tagcmp"], "ascii": [], "base64": [], "binary": ["bytes"],
-    "bits": [], "blake2s": [], "bytes": [], "calendar": [], "chacha20": [], "checksum": [], "crc": [],
+    "bits": [], "blake2b": [], "blake2s": [], "bytes": [], "calendar": [], "chacha20": [], "checksum": [], "crc": [],
     "ed25519": ["sha512"], "frames": ["binary"], "hex": [], "hkdf": ["hmac", "sha256"], "hmac": ["sha256", "tagcmp"],
-    "inverse": ["numbers"], "linear": ["math"], "math": [], "matrix": ["linear"], "numbers": [],
+    "inverse": ["numbers"], "linear": ["math"], "math": [], "matrix": ["linear"],
+    "minisig": ["base64", "ed25519"], "numbers": [],
     "poly1305": [], "queue": [], "rle": [], "sha256": [], "sha3": [], "sha512": [], "siphash": [], "slip": [], "spans": [],
     "tagcmp": [], "text": [], "varint": [], "x25519": [],
 }

@@ -8,7 +8,7 @@ import sys
 from typing import NamedTuple
 
 
-__version__ = "0.8.0"
+__version__ = "0.9.0"
 
 
 def version_flag(parser: argparse.ArgumentParser) -> None:
@@ -68,8 +68,8 @@ _GUIDE = (
 
 # One reviewed source archive, independently selectable Bazel targets.
 # Bump the revision and checksum together after the Core verification run.
-CORE_VERSION = "0.6.0"
-CORE_SHA256 = "e17ad6cce1c1f30b17792511537b17daee69eaa37b6b6da5aa5876deba80ee0a"
+CORE_VERSION = "0.7.0"
+CORE_SHA256 = "f85c26cce0e7d8f68c4abad271b66ba3c8cecac50d5700f70e62717d01db38c0"
 CORE_URL = (f"https://github.com/rattle-stack/core/releases/download/v{CORE_VERSION}/"
             f"rattlestack-core-{CORE_VERSION}.zip")
 
@@ -150,6 +150,18 @@ pub fn block_start(address: u32, block: u32) -> (u32, bool)
 {
     align_down(address, block)
 }""",
+    ),
+    "blake2b": Library(
+        "Hash with BLAKE2b, with or without a key",
+        "use stack_blake2b::blake2b512;",
+        """/// The BLAKE2b-512 digest of a release file.
+#[total]
+pub fn release_digest(file: &[u8]) -> [u8; 64]
+    ensures value { result ≡ blake2b_spec.blake2b 64 [] file.now }
+{
+    blake2b512(file)
+}""",
+        ghosts=("use Rattle.stack_blake2b.specs as blake2b_spec",),
     ),
     "blake2s": Library(
         "Hash with BLAKE2s, with or without a key",
@@ -275,7 +287,7 @@ pub fn hex_pair(byte: u8) -> (u8, u8)
         """/// Derive a 32-byte key for one purpose from a pseudorandom key. The label keeps purposes apart.
 #[total]
 pub fn purpose_key(prk: &[u8; 32], label: &[u8], key: &mut [u8; 32]) -> bool
-    ensures value { length label.now + 97 < 2 ^ 61 → key.new ≡ hkdf_spec.expand prk.now label.now 32 }
+    ensures value { key.new ≡ hkdf_spec.expand prk.now label.now 32 }
     ensures always { result ≡ true }
 {
     expand(prk, label, key)
@@ -289,9 +301,7 @@ pub fn purpose_key(prk: &[u8; 32], label: &[u8], key: &mut [u8; 32]) -> bool
         """/// Accept a signed request only when its whole HMAC tag is right.
 #[total]
 pub fn request_signed(key: &[u8; 32], request: &[u8], tag: &[u8]) -> bool
-    ensures signed {
-        length request.now + 64 < 2 ^ 61 → result ≡ true → tag.now ≡ hmac_spec.hmac key.now request.now
-    }
+    ensures signed { result ≡ true → tag.now ≡ hmac_spec.hmac key.now request.now }
 {
     verify(key, request, tag)
 }""",
@@ -348,6 +358,28 @@ pub fn from_axes(horizontal: (f32, f32), vertical: (f32, f32)) -> (f32, f32, f32
     transpose2_f32((horizontal.0, horizontal.1, vertical.0, vertical.1))
 }""",
         ("linear",),
+    ),
+    "minisig": Library(
+        "Check minisign signatures of downloads",
+        "use stack_minisig::{parse_key, parse_signature, verify_hashed};",
+        """/// Approve a download from its public key, its .minisig file and its BLAKE2b-512 hash.
+#[total]
+pub fn download_approved(key_text: &[u8], signature_text: &[u8], digest: &[u8; 64]) -> bool
+    ensures approved {
+        result ≡ true →
+            (key : MinisigKey) × (signature : MinisigSignature)
+                × minisig_spec.IsKey key_text.now key
+                × minisig_spec.IsSignature signature_text.now signature
+                × minisig_spec.Verified key signature digest.now
+    }
+{
+    let Some(key) = parse_key(key_text) else { return false; };
+    let Some(signature) = parse_signature(signature_text) else { return false; };
+    verify_hashed(&key, &signature, digest)
+}""",
+        ("base64", "ed25519"),
+        ghosts=("use Rattle.stack_minisig.specs as minisig_spec",
+                "from Rattle.stack_minisig.types use Key as MinisigKey, Signature as MinisigSignature"),
     ),
     "numbers": Library(
         "Compute gcd and lcm, and import lemmas about them",

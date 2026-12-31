@@ -38,6 +38,8 @@ EXAMPLES = {
     "bits": ("block_start", """let (start, aligned) = block_start(4100, 4096);
     let (same_address, bad_block) = block_start(10, 3);
     if !aligned || start != 4096 || bad_block || same_address != 10"""),
+    "blake2b": ("release_digest", """let release = release_digest(&[b'a', b'b', b'c']);
+    if release[0] != 0xba || release[63] != 0x23"""),
     "blake2s": ("content_id", """let id = content_id(&[b'a', b'b', b'c']);
     if id[0] != 0x50 || id[31] != 0x82"""),
     "bytes": ("port", "if port(0x01, 0xbb) != 443"),
@@ -73,6 +75,18 @@ EXAMPLES = {
     "math": ("inverse_length", "if inverse_length(4.0f32).to_bits() != 0x3f000000"),
     "matrix": ("from_axes", """let (xx, xy, yx, yy) = from_axes((2.0f32, 3.0f32), (5.0f32, 7.0f32));
     if xx != 2.0f32 || xy != 5.0f32 || yx != 3.0f32 || yy != 7.0f32"""),
+    "minisig": ("download_approved", """// A published test key, a signature by it, and the BLAKE2b-512 hash of the file "test".
+    let signer = b"RWQf6LRCGA9i53mlYecO4IzT51TGPpvWucNSCh1CBM0QTaLn73Y7GFO3";
+    let signed_file = b"untrusted comment: signature from minisign secret key\\nRUQf6LRCGA9i559r3g7V1qNyJDApGip8MfqcadIgT9CuhV3EMhHoN1mGTkUidF/z7SrlQgXdy8ofjb7bNJJylDOocrCo8KLzZwo=\\ntrusted comment: timestamp:1556193335\\tfile:test\\ny/rUw2y8/hOUYjZU71eHp/Wo1KZ40fGy2VJEDl34XMJM+TX48Ss/17u3IvIfbVR1FkZZSNCisQbuQY+bHwhEBg==\\n";
+    let mut file_hash = [
+        0xa7u8, 0x10, 0x79, 0xd4, 0x28, 0x53, 0xde, 0xa2, 0x6e, 0x45, 0x30, 0x04, 0x33, 0x86, 0x70, 0xa5,
+        0x38, 0x14, 0xb7, 0x81, 0x37, 0xff, 0xbe, 0xd0, 0x76, 0x03, 0xa4, 0x1d, 0x76, 0xa4, 0x83, 0xaa,
+        0x9b, 0xc3, 0x3b, 0x58, 0x2f, 0x77, 0xd3, 0x0a, 0x65, 0xe6, 0xf2, 0x9a, 0x89, 0x6c, 0x04, 0x11,
+        0xf3, 0x83, 0x12, 0xe1, 0xd6, 0x6e, 0x0b, 0xf1, 0x63, 0x86, 0xc8, 0x6a, 0x89, 0xbe, 0xa5, 0x72,
+    ];
+    let genuine = download_approved(signer, signed_file, &file_hash);
+    file_hash[0] = 0;
+    if !genuine || download_approved(signer, signed_file, &file_hash)"""),
     "numbers": ("largest_tile", "if largest_tile(12, 18) != 6 || largest_tile(0, 7) != 7"),
     "poly1305": ("one_time_tag", """let once = one_time_tag(&[3u8; 32], &[b'a', b'b', b'c']);
     if once[0] != 0x0f || once[15] != 0x77"""),

@@ -20,7 +20,7 @@ MAX_INPUT = 1024 * 1024
 NAME = re.compile(r"[a-z][a-z0-9_-]{0,47}")
 TOOLS = ("workspace", "project", "why", "search", "package", "contracts", "diff",
          "preview", "model", "proof_goals")
-INSTALL = 'Install the optional components with python -m pip install "rattle-init[mcp]==0.8.0".'
+INSTALL = 'Install the optional components with python -m pip install "rattle-init[mcp]==0.9.0".'
 
 
 def register(sub):
@@ -60,6 +60,7 @@ _CORE_TAGS = {
     "base64": "encoding base64 text decode rfc4648",
     "binary": "networking protocols parsing endianness packet big-endian little-endian",
     "bits": "bit-fields alignment packing registers masks",
+    "blake2b": "cryptography hash digest mac keyed integrity",
     "blake2s": "cryptography hash blake2 digest mac",
     "bytes": "encoding protocols network packet",
     "calendar": "dates calendar leap-year weekday time",
@@ -75,6 +76,7 @@ _CORE_TAGS = {
     "linear": "geometry vectors math graphics",
     "math": "numerics floats inverse-sqrt math",
     "matrix": "graphics vectors math transforms matrix",
+    "minisig": "cryptography signature minisign verify download release authenticity",
     "numbers": "gcd lcm number-theory arithmetic",
     "poly1305": "cryptography mac authentication one-time",
     "queue": "queue buffers fifo streaming ring-buffer",
